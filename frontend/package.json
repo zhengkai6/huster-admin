@@ -1,0 +1,31 @@
+{
+  "name": "aems-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12 <23"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test:api": "node --experimental-transform-types --test scripts/api.test.mjs"
+  },
+  "dependencies": {
+    "@iconify-json/lucide": "^1.2.169",
+    "@nuxt/ui": "4.13.3",
+    "qrcode": "^1.5.4",
+    "tailwindcss": "^4.1.0",
+    "vue": "^3.5.0",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/qrcode": "^1.5.6",
+    "@vitejs/plugin-vue": "^6",
+    "typescript": "~5.9.3",
+    "vite": "^7",
+    "vue-tsc": "^3"
+  }
+}

@@ -1,0 +1,75 @@
+services:
+  db:
+    image: postgres:15-alpine@sha256:5e50b90b3b7dd846bc66e5bdf7a9f408ee9a79c3fc4b2f60294f64c310a7df1e
+    environment:
+      POSTGRES_DB: aems
+      POSTGRES_PASSWORD: ${PG_ADMIN_PASSWORD:?set PG_ADMIN_PASSWORD}
+      MIGRATE_PASSWORD: ${PG_MIGRATE_PASSWORD:?set PG_MIGRATE_PASSWORD}
+      APP_PASSWORD: ${PG_APP_PASSWORD:?set PG_APP_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./deploy/postgres/init.sql:/docker-entrypoint-initdb.d/10-roles.sql:ro
+      - ./deploy/postgres/20-backup-role.sql:/docker-entrypoint-initdb.d/20-backup-role.sql:ro
+    networks: [data]
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, aems]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+
+  migrate:
+    build: &backend
+      context: ./backend
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+    depends_on:
+      db: {condition: service_healthy}
+    networks: [data]
+    environment:
+      DATABASE_URL: postgresql+${PG_DRIVER:-psycopg}://migrator:${PG_MIGRATE_PASSWORD:?}@db:5432/aems
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        alembic upgrade head
+        python - <<'PY'
+        import os
+        from sqlalchemy import create_engine
+        with create_engine(os.environ['DATABASE_URL']).begin() as conn:
+            conn.exec_driver_sql('GRANT SELECT ON public.alembic_version TO app_runtime')
+            conn.exec_driver_sql('GRANT DELETE ON public.import_row TO app_runtime')
+        PY
+        python -m app.bootstrap
+
+  api:
+    build: *backend
+    networks: [data, edge]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    environment:
+      DATABASE_URL: postgresql+${PG_DRIVER:-psycopg}://app_runtime:${PG_APP_PASSWORD:?}@db:5432/aems
+      AEMS_ALLOWED_ORIGINS: ${AEMS_ALLOWED_ORIGINS:-http://127.0.0.1:${WEB_PORT:-8080},http://localhost:${WEB_PORT:-8080}}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=3).close()"]
+      interval: 3s
+      timeout: 4s
+      retries: 30
+
+  web:
+    build:
+      context: ./deploy/web
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-}
+      additional_contexts:
+        frontend: ./frontend
+    networks: [edge]
+    ports: ["127.0.0.1:${WEB_PORT:-8080}:80"]
+    depends_on:
+      api: {condition: service_healthy}
+
+networks:
+  data: {internal: true}
+  edge: {}
+volumes:
+  pgdata: {}

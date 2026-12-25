@@ -1,0 +1,51 @@
+# Single-machine production overlay for step 08.
+#
+#   sh deploy/tls/make-cert.sh                     # local rehearsal cert
+#   docker compose -f compose.yaml -f deploy/compose.prod.yaml up -d --build
+#
+# Only `web` publishes a port and it terminates HTTPS; `api` and `db` stay on
+# internal networks. Secrets keep coming from the environment file, never from
+# the image. For a public host set HTTPS_BIND=0.0.0.0 and HTTPS_PORT=443 in
+# `.env`, and mount the real certificate at deploy/tls.
+x-logging: &logging
+  driver: json-file
+  options: {max-size: "10m", max-file: "5"}
+
+services:
+  migrate:
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    logging: *logging
+    deploy:
+      resources:
+        limits: {cpus: "1", memory: 512m}
+
+  api:
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    logging: *logging
+    deploy:
+      resources:
+        limits: {cpus: "2", memory: 1g}
+
+  db:
+    tmpfs: [/tmp, /var/run/postgresql]
+    security_opt: [no-new-privileges:true]
+    logging: *logging
+    deploy:
+      resources:
+        limits: {cpus: "2", memory: 2g}
+
+  web:
+    ports: !override
+      - "${HTTPS_BIND:-127.0.0.1}:${HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./deploy/web/https.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/tls:/etc/nginx/tls:ro
+    security_opt: [no-new-privileges:true]
+    logging: *logging
+    deploy:
+      resources:
+        limits: {cpus: "1", memory: 256m}

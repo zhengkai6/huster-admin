@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:15-alpine@sha256:5e50b90b3b7dd846bc66e5bdf7a9f408ee9a79c3fc4b2f60294f64c310a7df1e
+    environment:
+      POSTGRES_DB: aems_test
+      POSTGRES_HOST_AUTH_METHOD: trust
+    tmpfs:
+      - /var/lib/postgresql/data
+    volumes:
+      - ./tests/init.sql:/docker-entrypoint-initdb.d/roles.sql:ro
+    healthcheck:
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres, -d, aems_test]
+      interval: 1s
+      timeout: 2s
+      retries: 30
+  tests:
+    build:
+      context: .
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+      target: tests
+    environment:
+      TEST_MIGRATION_URL: postgresql+psycopg://migrator@db/aems_test
+      TEST_API_URL: postgresql+psycopg://app_runtime@db/aems_test
+    depends_on:
+      db:
+        condition: service_healthy
+networks:
+  default:
+    internal: true
