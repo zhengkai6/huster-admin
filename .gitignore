@@ -20,3 +20,5 @@ dashborad_ui/
 deploy/tls/*.crt
 deploy/tls/*.key
 deploy/backups/
+usecase/*.local.json
+usecase/output/

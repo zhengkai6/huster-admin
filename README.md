@@ -22,6 +22,10 @@ docker compose ps -a
 
 打开 <http://127.0.0.1:8080/admin> 查看工程状态；`/s/example` 与 `/screen/1` 是独立页面入口。只有 web 绑定本机端口，开发环境不是公网部署。`db` 健康后 `migrate` 执行一次并正常退出，随后 `api` 就绪，`web` 开始对外服务。停止用 `docker compose down`（保留卷）。生产 HTTPS 叠层与备份/恢复见后文。
 
+## 演示数据与手工用例
+
+[`usecase/`](usecase/README.md) 提供一套用虚构数据构造的演示活动、签到链接和抽奖奖项：[`usecase/test-data.json`](usecase/test-data.json) 定义数据，[`usecase/seed_test_data.py`](usecase/seed_test_data.py) 只通过后台 HTTP API 幂等写入（不直接改库，不创建签到/中奖记录），[`usecase/TEST_CASES.md`](usecase/TEST_CASES.md) 是签到、抽奖和后台管理的端到端手工用例。脚本的管理员密码通过环境变量或交互输入提供，**不要提交** `.env`、证书、备份或带有效签到 Token 的 `usecase/*.local.json`。
+
 ## 首次初始化与恢复
 
 在项目根目录执行 `docker compose run --rm --no-deps migrate python -m app.ops init root-admin --ticket LOCAL_REVIEW_02`，按隐藏提示输入临时密码（12–128 字符，至少 5 种不同字符）；首次登录强制改密。重复初始化拒绝，不会覆盖账号。无需将超管密码写进 `.env`。本机请用支持安全回环地址的现代浏览器；非回环部署必须使用 HTTPS，并显式设定 `AEMS_ALLOWED_ORIGINS` 为实际站点来源，不能通配。

@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "title": "huster-admin 签到与抽奖演示数据",
+  "notes": [
+    "全部姓名、手机号、单位为虚构测试数据；手机号仅用于本地演示，不对应真实用户。",
+    "本文件只描述初始数据，不含任何口令、Cookie、Token、证书或本机路径。",
+    "seed_test_data.py 只创建会员、活动、报名、签到码工具与抽奖工具，不会创建任何签到或中奖记录。",
+    "活动签到窗口按脚本运行时刻动态计算（默认开始前 30 分钟至 7 天后），因此新环境可直接体验签到。"
+  ],
+  "branches": [
+    {
+      "key": "guanggu",
+      "name": "光谷分会",
+      "contact": "张老师 13800000010",
+      "remark": "用例演示分会（光谷）",
+      "enabled": true
+    },
+    {
+      "key": "hankou",
+      "name": "汉口分会",
+      "contact": "李老师 13800000011",
+      "remark": "用例演示分会（汉口）",
+      "enabled": true
+    }
+  ],
+  "members": [
+    {
+      "key": "zhanghua",
+      "name": "张华",
+      "phone": "13800000001",
+      "gender": "MALE",
+      "employer": "武汉光谷某科技公司",
+      "major": "计算机科学与技术",
+      "graduation_year": 2010,
+      "type_label": "理事",
+      "branch_keys": ["guanggu", "hankou"],
+      "enabled": true
+    },
+    {
+      "key": "limin",
+      "name": "李敏",
+      "phone": "13800000002",
+      "gender": "FEMALE",
+      "employer": "武汉某软件公司",
+      "major": "软件工程",
+      "graduation_year": 2015,
+      "type_label": "校友",
+      "branch_keys": ["guanggu"],
+      "enabled": true
+    },
+    {
+      "key": "wangqiang",
+      "name": "王强",
+      "phone": "13800000003",
+      "gender": "MALE",
+      "employer": "武汉某金融机构",
+      "major": "电子信息工程",
+      "graduation_year": 2012,
+      "type_label": "秘书长",
+      "branch_keys": ["hankou"],
+      "enabled": true
+    }
+  ],
+  "events": [
+    {
+      "key": "annual_party",
+      "name": "2026 校友会迎新年联谊会（测试活动）",
+      "venue": "武汉市洪山区光谷国际广场 A 座 3 层",
+      "description": "测试活动一：用于体验报名名单、扫码签到、现场补录和抽奖。允许未报名人员现场补录。",
+      "timezone": "Asia/Shanghai",
+      "schedule": {
+        "start_offset_minutes": -30,
+        "end_offset_days": 7
+      },
+      "allow_walk_in": true,
+      "registration_member_keys": ["zhanghua", "limin", "wangqiang"],
+      "lottery_tools": [
+        {
+          "key": "main_hall",
+          "name": "主会场抽奖",
+          "enabled": true,
+          "prizes": [
+            {
+              "name": "一等奖",
+              "description": "校友会定制礼盒（测试奖品）",
+              "quota": 1,
+              "sort_no": 1
+            },
+            {
+              "name": "二等奖",
+              "description": "定制保温杯（测试奖品）",
+              "quota": 2,
+              "sort_no": 2
+            }
+          ]
+        },
+        {
+          "key": "branch_hall",
+          "name": "分会场抽奖",
+          "enabled": true,
+          "prizes": [
+            {
+              "name": "互动奖",
+              "description": "校徽纪念章（测试奖品）",
+              "quota": 2,
+              "sort_no": 1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "ai_salon",
+      "name": "2026 华科武汉校友会 AI 行业沙龙（测试活动）",
+      "venue": "武汉市江汉区解放大道 688 号",
+      "description": "测试活动二：仅限已报名人员签到（不允许现场补录）。用于体验报名匹配、签到与抽奖。",
+      "timezone": "Asia/Shanghai",
+      "schedule": {
+        "start_offset_minutes": -30,
+        "end_offset_days": 7
+      },
+      "allow_walk_in": false,
+      "registration_member_keys": ["zhanghua", "limin"],
+      "lottery_tools": [
+        {
+          "key": "salon",
+          "name": "沙龙抽奖",
+          "enabled": true,
+          "prizes": [
+            {
+              "name": "特等奖",
+              "description": "校友会纪念礼盒（测试奖品）",
+              "quota": 1,
+              "sort_no": 1
+            },
+            {
+              "name": "幸运奖",
+              "description": "纪念笔记本（测试奖品）",
+              "quota": 2,
+              "sort_no": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
